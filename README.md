@@ -55,7 +55,7 @@ For each of the ten stocks, SOXX, SPY and a fixed weight portfolio, it computes 
 
 The results are written to [risk_report.md](risk_report.md).
 
-The `max_drawdown` function was written by hand.
+Built with an AI-assisted workflow.
 
 ## Design decisions
 
@@ -66,7 +66,7 @@ The `max_drawdown` function was written by hand.
 
 ## SQL
 
-Written by hand in `sql/`:
+In `sql/`:
 
 1. `01_daily_returns.sql`: daily returns with `LAG` and `PARTITION BY ticker`
 2. `02_returns_join_factors.sql`: returns joined to the Fama French market factor
