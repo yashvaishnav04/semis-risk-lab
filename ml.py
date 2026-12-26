@@ -6,7 +6,10 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 # Reuse the functions from risk.py so both scripts calculate returns and volatility the same way
-from risk import annualised_volatility, daily_returns, load_prices, portfolio_returns
+from risk import annualised_volatility, daily_returns, load_prices, markdown_table, portfolio_returns
+
+# Where write_report saves the Markdown report (overwritten on every run)
+REPORT_PATH = "ml_report.md"
 
 
 def monthly_table(returns):
@@ -99,6 +102,128 @@ def yearly_scores(table):
     return pd.DataFrame(rows).set_index("test_starts")
 
 
+def compare_with_rule(scores, rule):
+    """How each model did against one simple rule, one row per model."""
+    rows = []
+    for method in ["one_input", "no_brake", "ridge", "forest"]:
+        # Rule minus method, so a plus means the method had the smaller error
+        gap = scores[rule] - scores[method]
+        # idxmax gives the test year of the largest gap, not the gap itself
+        best_year = gap.idxmax()
+
+        rows.append(
+            {
+                "method": method,
+                # True counts as 1, so the sum is the number of years with a gap above 0
+                "years_better": (gap > 0).sum(),
+                "average_gap": gap.mean(),
+                "best_year": best_year,
+                # Shows how much of the average depends on a single year
+                "average_without_best": gap.drop(best_year).mean(),
+            }
+        )
+
+    return pd.DataFrame(rows).set_index("method")
+
+
+def write_report(table, scores):
+    """Write the contest results to REPORT_PATH, overwriting any old file."""
+    # The same inputs as all_inputs in yearly_scores
+    inputs = ["this_month", "last_month", "three_month_average", "month_return"]
+
+    # Counted from the data: every row from the first test month onwards is a test row
+    test_years = len(scores)
+    test_rows = len(table) - table.index.get_loc(scores.index[0])
+    months_per_year = test_rows // test_years
+
+    # The settings in these descriptions must match the ones in yearly_scores
+    method_rows = [
+        ["one_input", "Regression on this_month only"],
+        ["no_brake", f"Regression on all {len(inputs)} inputs"],
+        ["ridge", f"Ridge regression on all {len(inputs)} inputs, alpha 1.0"],
+        ["forest", f"Random forest on all {len(inputs)} inputs, 500 trees, at least 5 months per group"],
+        ["rule_1", "Same as this month"],
+        ["rule_2", "Average of all months so far"],
+    ]
+    # Taken from the table above, so the error columns follow the same order
+    methods = [row[0] for row in method_rows]
+
+    error_rows = []
+    for test_starts, row in scores.iterrows():
+        error_rows.append([str(test_starts)] + [f"{row[method]:.1f}" for method in methods])
+
+    # Average the unrounded errors and round only for printing
+    averages = scores[methods].mean()
+    error_rows.append(["**Average**"] + [f"**{averages[method]:.1f}**" for method in methods])
+    lowest = averages.idxmin()
+
+    lines = [
+        "# Machine learning report: next-month volatility",
+        "",
+        "## What is being guessed",
+        "",
+        "The portfolio's volatility next month, in % a year.",
+        "",
+        f"There are {len(table)} monthly rows, from {table.index[0]} to {table.index[-1]}.",
+        "",
+        f"Each method learns only from months before the test year, "
+        f"over {test_years} test years of {months_per_year} months.",
+        "",
+        "Settings were fixed before seeing the results.",
+        "",
+        "## The methods",
+        "",
+        markdown_table(["Method", "What it does"], method_rows),
+        "",
+        f"The {len(inputs)} inputs are {', '.join(inputs)}.",
+        "",
+        "## Average error, in points (lower is better)",
+        "",
+        markdown_table(["Test year starts"] + methods, error_rows),
+        "",
+        # Adding to a monthly period moves it forward that many months
+        f"Each row is labelled by the month the inputs come from, and the month being guessed is the next one: "
+        f"for {scores.index[0]}, the guessed months are {scores.index[0] + 1} to {scores.index[0] + 12}.",
+        "",
+        f"Lowest average error: {lowest}.",
+    ]
+
+    for rule in ["rule_1", "rule_2"]:
+        comparison_rows = []
+        for method, result in compare_with_rule(scores, rule).iterrows():
+            comparison_rows.append(
+                [
+                    method,
+                    f"{result['years_better']} of {test_years}",
+                    # The + in the format shows the sign on positive gaps too
+                    f"{result['average_gap']:+.2f}",
+                    str(result["best_year"]),
+                    f"{result['average_without_best']:+.2f}",
+                ]
+            )
+
+        headers = [
+            "Method",
+            "Years better",
+            "Average gap (points)",
+            "Best year",
+            "Average gap without best year (points)",
+        ]
+        lines += [
+            "",
+            f"## Compared with {rule}",
+            "",
+            markdown_table(headers, comparison_rows),
+            "",
+            f"A plus means the method's error was smaller than {rule}'s; a minus means it was larger.",
+        ]
+
+    # Fixed line endings and no run time stamp: the same data gives an identical file
+    with open(REPORT_PATH, "w", encoding="utf-8", newline="\n") as file:
+        file.write("\n".join(lines) + "\n")
+    return REPORT_PATH
+
+
 def main():
     returns = daily_returns(load_prices())
     table = monthly_table(portfolio_returns(returns))
@@ -115,6 +240,8 @@ def main():
     print("\nAverage of each column, average error in points (lower is better):")
     # Average first and round last, so rounding does not distort the result
     print(scores.mean().round(1).to_string())
+
+    print("\nReport written to:", write_report(table, scores))
 
 
 if __name__ == "__main__":
