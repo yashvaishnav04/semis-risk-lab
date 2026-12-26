@@ -14,8 +14,8 @@ Risk analytics for ten semiconductor stocks, built from raw market data up to po
 | Risk metrics: volatility, beta, Sharpe, drawdown, VaR, expected shortfall, tracking error | Done |
 | Attribution: Brinson-Fachler and a Fama French 3-factor regression | Done |
 | Time series: stationarity tests, rolling beta, GARCH(1,1) | Done |
-| Machine learning: next-month realised volatility | Next |
-| LLM extraction of 10-K risk factors, with every quote verified against the filing | Planned |
+| Machine learning: next-month realised volatility | Done |
+| LLM extraction of 10-K risk factors, with every quote verified against the filing | Next |
 | Automated daily run with GitHub Actions | Planned |
 
 ## Run it
@@ -94,6 +94,36 @@ Findings:
 - Volatility shocks fade slowly. GARCH persistence is 0.98, so half of a shock is still there after about 37 trading days.
 - The long-run volatility implied by GARCH is 33.2% a year, close to the 31.7% measured directly from returns.
 
+## Machine learning
+
+`ml.py` reads from `data/semis.db` and writes [ml_report.md](ml_report.md).
+
+```powershell
+.venv\Scripts\python.exe ml.py
+```
+
+It tests whether a model can predict the portfolio's volatility next month better than two simple rules.
+
+- **Inputs.** This month's volatility, last month's, the three-month average, and this month's return.
+- **Simple rules.** Rule 1 repeats this month's volatility. Rule 2 uses the average of all months so far.
+- **Models.** Regression on one input, regression on all four, ridge regression, and a random forest.
+- **Testing.** Five test years in time order. Each model learns only from earlier months, and its settings were fixed before seeing the results.
+
+| Method | Average error (points of annualised volatility) |
+|---|---|
+| Regression, one input | 7.4 |
+| Ridge, four inputs | 8.0 |
+| Rule 1: same as this month | 8.0 |
+| Regression, four inputs | 8.1 |
+| Random forest, four inputs | 8.1 |
+| Rule 2: average so far | 8.9 |
+
+Findings:
+
+- The simplest model had the lowest error. It beat rule 1 in 4 of 5 years, by 0.6 points on average.
+- That lead is not reliable. Without the best test year it falls to 0.05 points.
+- More inputs and a more complex model did not help. Ridge, the random forest and the four-input regression each beat rule 1 in only 2 of 5 years.
+
 ## Design decisions
 
 - **Adjusted prices.** Returns use prices adjusted for splits and dividends, so a split does not appear as a loss.
@@ -125,3 +155,6 @@ In `sql/`:
 - Rolling beta can jump when a single large day enters or leaves the 60-day window.
 - GARCH uses one set of parameters for the whole period, and treats rises and falls of the same size alike.
 - GARCH forecasts the size of moves, not their direction.
+- The machine learning test has only 126 monthly rows and one portfolio, so small differences between methods may be luck.
+- Model settings were fixed in advance and not tuned, so other settings could score differently.
+- The best model was picked on the same five test years used to score it, so its error may look better than it would on new months.
