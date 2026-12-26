@@ -51,6 +51,13 @@ def stationarity_section(results):
     ]
 
 
+def rolling_beta(returns, benchmark, window):
+    """Beta vs the benchmark, recalculated each day over the last `window` days."""
+    covariance = returns.rolling(window).cov(benchmark)
+    variance = benchmark.rolling(window).var()
+    return covariance / variance
+
+
 def write_report(sections):
     """Write the title and every section to REPORT_PATH, overwriting any old file."""
     lines = ["# Time series report: stationarity, rolling beta and GARCH"]
@@ -63,7 +70,6 @@ def write_report(sections):
     with open(REPORT_PATH, "w", encoding="utf-8", newline="\n") as file:
         file.write("\n".join(lines) + "\n")
     return REPORT_PATH
-
 
 def main():
     prices = load_prices()
