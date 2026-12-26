@@ -10,3 +10,28 @@
 | Portfolio daily return | -17.56 | <0.0001 | Stationary |
 
 The ADF test starts by assuming the series has a unit root, and a small p-value rejects that assumption.
+
+## 60-day rolling beta vs SOXX
+
+![60-day rolling beta vs SOXX](rolling_beta.png)
+
+| Name | All days | Average of rolling | Lowest | Lowest date | Highest | Highest date | Latest |
+|---|---|---|---|---|---|---|---|
+| Portfolio | 0.88 | 0.89 | 0.59 | 2026-09-04 | 1.06 | 2025-02-13 | 0.68 |
+| NVDA | 1.09 | 1.21 | 0.31 | 2026-07-10 | 2.61 | 2016-11-14 | 0.51 |
+
+| Year | Portfolio | NVDA |
+|---|---|---|
+| 2016 | 0.90 | 1.22 |
+| 2017 | 0.91 | 1.81 |
+| 2018 | 0.90 | 1.28 |
+| 2019 | 0.90 | 1.28 |
+| 2020 | 0.92 | 1.13 |
+| 2021 | 0.91 | 1.15 |
+| 2022 | 0.93 | 1.39 |
+| 2023 | 0.90 | 1.31 |
+| 2024 | 0.93 | 1.12 |
+| 2025 | 0.87 | 0.93 |
+| 2026 | 0.72 | 0.52 |
+
+Each rolling beta uses only the last 60 trading days, about three months, so the first 59 days have none.
