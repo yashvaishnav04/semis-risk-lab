@@ -32,15 +32,22 @@ def monthly_table(returns):
     return table[columns].dropna()
 
 
+def average_error(actual, predicted):
+    """How far the guesses are from what happened, on average, ignoring the sign."""
+    gap = predicted - actual
+    size = gap.abs()
+    return size.mean()
+
+
 def main():
     returns = daily_returns(load_prices())
     table = monthly_table(portfolio_returns(returns))
 
     print("Number of rows:", len(table))
     print("First 3 rows:")
-    print(table.head(3).round(1))
+    print(table.head(3).round(1).to_string())
     print("Last 3 rows:")
-    print(table.tail(3).round(1))
+    print(table.tail(3).round(1).to_string())
 
 
 if __name__ == "__main__":
