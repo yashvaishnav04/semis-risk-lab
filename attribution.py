@@ -1,7 +1,16 @@
+import sqlite3
+
+import pandas as pd
+import statsmodels.api as sm
+
 from risk import load_prices, markdown_table, STOCKS, WEIGHTS
+from risk import daily_returns, portfolio_returns, DB_PATH, TRADING_DAYS
 
 # Where write_report saves the Markdown report (overwritten on every run)
 REPORT_PATH = "attribution_report.md"
+
+# Newey-West (1994) rule of thumb floor(4 * (T/100) ** (2/9)) for about 2,680 daily observations
+FF_LAGS = 8
 
 # Each stock belongs to exactly one segment
 SEGMENTS = {
@@ -13,7 +22,7 @@ SEGMENTS = {
 # Benchmark: equal weight in each of the 10 stocks
 BENCH_WEIGHTS = {stock: 0.10 for stock in STOCKS}
 
-# Fail loudly: bad weights or a stock outside the segments would silently break the attribution
+# Stop with an error: bad weights or a stock outside the segments would silently break the attribution
 if abs(sum(WEIGHTS.values()) - 1) > 1e-9:
     raise ValueError("WEIGHTS must sum to 1")
 if abs(sum(BENCH_WEIGHTS.values()) - 1) > 1e-9:
@@ -127,6 +136,78 @@ def write_report(results):
         f.write("\n".join(lines) + "\n")
 
 
+def load_ff_factors():
+    """Read the three Fama French factors and rf from the factors table, indexed by date."""
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        factors = pd.read_sql_query("SELECT date, mkt_rf, smb, hml, rf FROM factors", conn)
+    finally:
+        conn.close()
+
+    factors["date"] = pd.to_datetime(factors["date"])
+    return factors.set_index("date")
+
+
+def ff_regression(excess_returns, factors):
+    """Regress daily excess returns on the Fama French 3 factors, with Newey-West standard errors."""
+    # Inner join: a day without factors is left out, never filled with a guess
+    data = factors.join(excess_returns.rename("excess"), how="inner")
+    if len(data) < 500:
+        raise ValueError(f"Only {len(data)} days with both returns and factors, need at least 500")
+
+    # The constant is what lets the model estimate alpha
+    x = sm.add_constant(data[["mkt_rf", "smb", "hml"]])
+    # HAC errors because daily returns can have changing volatility and autocorrelation
+    model = sm.OLS(data["excess"], x).fit(cov_type="HAC", cov_kwds={"maxlags": FF_LAGS})
+
+    # float() so printing shows plain numbers instead of numpy types
+    return {
+        "alpha_daily": float(model.params["const"]),
+        "alpha_annual": float(model.params["const"] * TRADING_DAYS),
+        "mkt_rf": float(model.params["mkt_rf"]),
+        "smb": float(model.params["smb"]),
+        "hml": float(model.params["hml"]),
+        "t_alpha": float(model.tvalues["const"]),
+        "t_mkt_rf": float(model.tvalues["mkt_rf"]),
+        "t_smb": float(model.tvalues["smb"]),
+        "t_hml": float(model.tvalues["hml"]),
+        "r_squared": float(model.rsquared),
+        "days": len(data),
+        "first_date": data.index.min().date(),
+        "last_date": data.index.max().date(),
+    }
+
+
+def write_ff_section(ff_results):
+    """Add the regression table to the end of the report that write_report just wrote."""
+    headers = ["Name", "Alpha per day", "Alpha per year", "t(alpha)", "Market", "t(Market)",
+               "SMB", "t(SMB)", "HML", "t(HML)", "R squared", "Days"]
+
+    rows = []
+    for name, r in ff_results.items():
+        rows.append([name, f"{r['alpha_daily'] * 100:.3f}%", pct(r["alpha_annual"]), f"{r['t_alpha']:.2f}",
+                     f"{r['mkt_rf']:.2f}", f"{r['t_mkt_rf']:.2f}", f"{r['smb']:.2f}", f"{r['t_smb']:.2f}",
+                     f"{r['hml']:.2f}", f"{r['t_hml']:.2f}", f"{r['r_squared']:.2f}", str(r["days"])])
+
+    # Both regressions use the same dates, so one date line covers both rows
+    dates = ff_results["Portfolio"]
+    lines = [
+        "",
+        "## Fama French 3-factor regression",
+        "",
+        markdown_table(headers, rows),
+        "",
+        f"Dates used: {dates['first_date']} to {dates['last_date']}.",
+        "",
+        "Method: daily excess returns, dates limited to where factors exist, OLS with Newey-West HAC "
+        f"standard errors and {FF_LAGS} lags.",
+    ]
+
+    # Append mode is safe because write_report starts the file fresh on every run
+    with open(REPORT_PATH, "a", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def main():
     prices = load_prices()
     yearly = yearly_stock_returns(prices)
@@ -152,6 +233,22 @@ def main():
                         "port_total": port_total, "bench_total": bench_total})
 
     write_report(results)
+
+    returns = daily_returns(prices)
+    factors = load_ff_factors()
+    daily = {"Portfolio": portfolio_returns(returns), "SPY": returns["SPY"]}
+
+    ff_results = {}
+    for name, series in daily.items():
+        # dropna removes dates that lack a return or an rf; nothing is filled
+        excess = (series - factors["rf"]).dropna()
+        ff_results[name] = ff_regression(excess, factors)
+
+        print(f"Fama French 3-factor regression: {name}")
+        for key, value in ff_results[name].items():
+            print(f"  {key}: {value}")
+
+    write_ff_section(ff_results)
 
 
 if __name__ == "__main__":

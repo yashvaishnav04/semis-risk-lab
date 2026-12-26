@@ -124,3 +124,14 @@ Portfolio return 42.99%, benchmark return 62.20%, active return -19.21%.
 ## Method
 
 Holdings-based Brinson-Fachler attribution. Weights are reset each January and held to year end, so each year is attributed on its own and years are not combined. 2026 is year to date.
+
+## Fama French 3-factor regression
+
+| Name | Alpha per day | Alpha per year | t(alpha) | Market | t(Market) | SMB | t(SMB) | HML | t(HML) | R squared | Days |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Portfolio | 0.075% | 18.94% | 3.97 | 1.37 | 44.99 | 0.04 | 0.69 | -0.53 | -17.93 | 0.73 | 2679 |
+| SPY | -0.000% | -0.08% | -0.24 | 0.98 | 155.45 | -0.12 | -28.71 | 0.02 | 4.05 | 0.99 | 2679 |
+
+Dates used: 2016-01-05 to 2026-08-31.
+
+Method: daily excess returns, dates limited to where factors exist, OLS with Newey-West HAC standard errors and 8 lags.
