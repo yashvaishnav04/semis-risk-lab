@@ -12,8 +12,8 @@ Risk analytics for ten semiconductor stocks, built from raw market data up to po
 |---|---|
 | Data pipeline (Python, SQLite) and SQL analysis | Done |
 | Risk metrics: volatility, beta, Sharpe, drawdown, VaR, expected shortfall, tracking error | Done |
-| Attribution: Brinson-Fachler and a Fama French 3-factor regression | Next |
-| Time series: stationarity tests, rolling beta, GARCH(1,1) | Planned |
+| Attribution: Brinson-Fachler and a Fama French 3-factor regression | Done |
+| Time series: stationarity tests, rolling beta, GARCH(1,1) | Next |
 | Machine learning: next-month realised volatility | Planned |
 | LLM extraction of 10-K risk factors, with every quote verified against the filing | Planned |
 | Automated daily run with GitHub Actions | Planned |
@@ -57,6 +57,23 @@ The results are written to [risk_report.md](risk_report.md).
 
 Built with an AI-assisted workflow.
 
+## Attribution
+
+`attribution.py` reads from `data/semis.db` and writes [attribution_report.md](attribution_report.md).
+
+```powershell
+.venv\Scripts\python.exe attribution.py
+```
+
+- **Brinson-Fachler, one table per calendar year.** The portfolio is compared with an equal-weight benchmark of the same 10 stocks, in three segments: Design, Manufacturing, and Equipment and EDA. Each year's active return is split into allocation, selection and interaction effects. The method is holdings-based: weights are set each January and held to year end. The script stops with an error unless the effects add up to the active return calculated directly from the 10 stocks.
+- **Fama French 3-factor regression.** The portfolio's daily excess return is regressed on the market, size (SMB) and value (HML) factors, with Newey-West standard errors (8 lags, from the Newey-West 1994 rule of thumb). SPY is run the same way as a sanity check: market loading 0.98, R squared 0.99.
+
+Findings:
+
+- The portfolio has a market loading of 1.37, a strong growth tilt (HML -0.53, t -17.9), no reliable size tilt (SMB t 0.7), and an R squared of 0.73.
+- Alpha is 18.9% a year with a t of 4.0. This is not evidence of skill: the three factors have no sector factor, so the semiconductor boom shows up as alpha, and the weights were chosen with hindsight.
+- The Equipment and EDA overweight added return in the 2022 sell-off and cost the most in strong markets. The Manufacturing underweight (MU, INTC) drove most of the shortfall in 2025 (-15.3%) and 2026 to date (-19.2%).
+
 ## Design decisions
 
 - **Adjusted prices.** Returns use prices adjusted for splits and dividends, so a split does not appear as a loss.
@@ -77,7 +94,11 @@ In `sql/`:
 - Factor data is published monthly, so the latest weeks of prices have no matching factors.
 - No 2016 annual return, because the price history starts in January 2016.
 - The latest year in the annual return query is year to date.
-- Both scripts must be run from the repo root, because the database path is relative.
+- All scripts must be run from the repo root, because the database path is relative.
 - The portfolio weights were chosen in 2026, so the backtest contains hindsight.
 - Historical VaR and expected shortfall only reflect losses seen in the sample period.
 - The risk-free rate is carried forward for the days after the latest Fama French data.
+- Attribution holds weights fixed within each year, while `risk.py` rebalances daily, so the yearly portfolio returns differ slightly between the two.
+- Yearly attribution results are not combined into a multi-year total, because returns compound.
+- The Fama French 3 factors include no sector factor, so sector performance appears as alpha.
+- The regression stops at the last factor date; later price days are left out, not filled.
