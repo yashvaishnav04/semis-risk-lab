@@ -35,3 +35,20 @@ The ADF test starts by assuming the series has a unit root, and a small p-value 
 | 2026 | 0.72 | 0.52 |
 
 Each rolling beta uses only the last 60 trading days, about three months, so the first 59 days have none.
+
+## GARCH(1,1) on portfolio daily returns
+
+| Name | Meaning | Value |
+|---|---|---|
+| mu | Average daily return, in % | 0.1812 |
+| omega | Constant part of daily variance, in % squared | 0.0816 |
+| alpha | Reaction to yesterday's surprise move | 0.0904 |
+| beta | Carry-over of yesterday's variance | 0.8910 |
+| persistence | alpha + beta: how slowly shocks fade | 0.9814 |
+| half-life | Time for half of a shock to fade | 36.8 trading days |
+| long-run volatility | Level the forecast settles back to | 33.2% a year |
+| realised volatility | Measured over the whole sample | 31.7% a year |
+
+GARCH forecasts the size of moves, not their direction.
+
+The alpha and beta here are GARCH settings, not the Fama French alpha or the beta vs SOXX.

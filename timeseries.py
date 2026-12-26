@@ -1,3 +1,5 @@
+import math
+
 import matplotlib
 
 # "Agg" only draws to files, so the chart is saved without opening a window
@@ -5,9 +7,18 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+from arch import arch_model
 from statsmodels.tsa.stattools import adfuller
 
-from risk import beta, daily_returns, load_prices, markdown_table, portfolio_returns
+from risk import (
+    TRADING_DAYS,
+    annualised_volatility,
+    beta,
+    daily_returns,
+    load_prices,
+    markdown_table,
+    portfolio_returns,
+)
 
 # Where write_report saves the Markdown report (overwritten on every run)
 REPORT_PATH = "timeseries_report.md"
@@ -222,6 +233,83 @@ def rolling_beta_section(results):
     ]
 
 
+def garch_results(portfolio):
+    """Fit GARCH(1,1) to the portfolio's daily returns and summarise the fit."""
+    # The solver struggles with tiny numbers, so fit in percent (1% is 1.0, not 0.01)
+    scaled = portfolio * 100
+
+    # A constant mean keeps the focus on how the variance changes over time
+    model = arch_model(scaled, mean="Constant", vol="GARCH", p=1, q=1, dist="normal")
+    # "off" hides the solver's step-by-step printout
+    fitted = model.fit(disp="off")
+
+    # Any flag other than 0 means the solver gave up, so its numbers cannot be trusted
+    if fitted.convergence_flag != 0:
+        raise ValueError(f"GARCH did not converge (flag {fitted.convergence_flag})")
+
+    mu = float(fitted.params["mu"])
+    omega = float(fitted.params["omega"])
+    # [1] means the value from one day earlier
+    alpha = float(fitted.params["alpha[1]"])
+    beta_garch = float(fitted.params["beta[1]"])  # not "beta", which is the imported function
+
+    # Persistence is how much of today's extra variance carries into tomorrow
+    persistence = alpha + beta_garch
+    # At 1 or more a shock never fades, so there is no half-life or long-run level
+    if persistence >= 1:
+        raise ValueError(f"GARCH persistence is {persistence:.4f}; it must be below 1")
+
+    # Days until persistence ** days = 0.5, meaning half of a shock has faded
+    half_life = math.log(0.5) / math.log(persistence)
+    # omega / (1 - persistence) is the daily variance the model settles back to
+    long_run_volatility = math.sqrt(omega / (1 - persistence)) * math.sqrt(TRADING_DAYS)
+    # Times 100 so it is in percent, like the long-run figure it is compared with
+    realised_volatility = float(annualised_volatility(portfolio)) * 100
+
+    return {
+        "mu": mu,
+        "omega": omega,
+        "alpha": alpha,
+        "beta": beta_garch,
+        "persistence": persistence,
+        "half_life": half_life,
+        "long_run_volatility": long_run_volatility,
+        "realised_volatility": realised_volatility,
+    }
+
+
+def garch_section(results):
+    """Build the Markdown lines for the GARCH part of the report."""
+    rows = [
+        ["mu", "Average daily return, in %", f"{results['mu']:.4f}"],
+        ["omega", "Constant part of daily variance, in % squared", f"{results['omega']:.4f}"],
+        ["alpha", "Reaction to yesterday's surprise move", f"{results['alpha']:.4f}"],
+        ["beta", "Carry-over of yesterday's variance", f"{results['beta']:.4f}"],
+        ["persistence", "alpha + beta: how slowly shocks fade", f"{results['persistence']:.4f}"],
+        ["half-life", "Time for half of a shock to fade", f"{results['half_life']:.1f} trading days"],
+        [
+            "long-run volatility",
+            "Level the forecast settles back to",
+            f"{results['long_run_volatility']:.1f}% a year",
+        ],
+        [
+            "realised volatility",
+            "Measured over the whole sample",
+            f"{results['realised_volatility']:.1f}% a year",
+        ],
+    ]
+
+    return [
+        "## GARCH(1,1) on portfolio daily returns",
+        "",
+        markdown_table(["Name", "Meaning", "Value"], rows),
+        "",
+        "GARCH forecasts the size of moves, not their direction.",
+        "",
+        "The alpha and beta here are GARCH settings, not the Fama French alpha or the beta vs SOXX.",
+    ]
+
+
 def write_report(sections):
     """Write the title and every section to REPORT_PATH, overwriting any old file."""
     lines = ["# Time series report: stationarity, rolling beta and GARCH"]
@@ -255,7 +343,11 @@ def main():
             f"highest {rolling.max():.2f}, latest {rolling.iloc[-1]:.2f}"
         )
 
-    sections = [stationarity_section(results), rolling_beta_section(betas)]
+    garch = garch_results(portfolio)
+    for name, value in garch.items():
+        print(name, value)
+
+    sections = [stationarity_section(results), rolling_beta_section(betas), garch_section(garch)]
     print("Report written to:", write_report(sections))
 
 
