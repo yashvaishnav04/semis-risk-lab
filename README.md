@@ -13,8 +13,8 @@ Risk analytics for ten semiconductor stocks, built from raw market data up to po
 | Data pipeline (Python, SQLite) and SQL analysis | Done |
 | Risk metrics: volatility, beta, Sharpe, drawdown, VaR, expected shortfall, tracking error | Done |
 | Attribution: Brinson-Fachler and a Fama French 3-factor regression | Done |
-| Time series: stationarity tests, rolling beta, GARCH(1,1) | Next |
-| Machine learning: next-month realised volatility | Planned |
+| Time series: stationarity tests, rolling beta, GARCH(1,1) | Done |
+| Machine learning: next-month realised volatility | Next |
 | LLM extraction of 10-K risk factors, with every quote verified against the filing | Planned |
 | Automated daily run with GitHub Actions | Planned |
 
@@ -74,6 +74,26 @@ Findings:
 - Alpha is 18.9% a year with a t of 4.0. This is not evidence of skill: the three factors have no sector factor, so the semiconductor boom shows up as alpha, and the weights were chosen with hindsight.
 - The Equipment and EDA overweight added return in the 2022 sell-off and cost the most in strong markets. The Manufacturing underweight (MU, INTC) drove most of the shortfall in 2025 (-15.3%) and 2026 to date (-19.2%).
 
+## Time series
+
+`timeseries.py` reads from `data/semis.db` and writes [timeseries_report.md](timeseries_report.md) and the chart below.
+
+```powershell
+.venv\Scripts\python.exe timeseries.py
+```
+
+- **Stationarity.** An ADF test on NVDA's price and on the portfolio's cumulative value cannot rule out a unit root (p-values above 0.99). Daily returns are stationary (p-values below 0.0001). This is why the project models returns, not prices.
+- **60-day rolling beta vs SOXX.** The portfolio's beta is recalculated each day over the last 60 trading days, about three months.
+- **GARCH(1,1).** Measures how strongly the portfolio's volatility reacts to a shock and how slowly the shock fades.
+
+![60-day rolling beta vs SOXX](rolling_beta.png)
+
+Findings:
+
+- The single full-period beta of 0.88 hides a change: the rolling beta averaged about 0.9 in most years, then 0.72 in 2026, with a low of 0.59 in September 2026.
+- Volatility shocks fade slowly. GARCH persistence is 0.98, so half of a shock is still there after about 37 trading days.
+- The long-run volatility implied by GARCH is 33.2% a year, close to the 31.7% measured directly from returns.
+
 ## Design decisions
 
 - **Adjusted prices.** Returns use prices adjusted for splits and dividends, so a split does not appear as a loss.
@@ -102,3 +122,6 @@ In `sql/`:
 - Yearly attribution results are not combined into a multi-year total, because returns compound.
 - The Fama French 3 factors include no sector factor, so sector performance appears as alpha.
 - The regression stops at the last factor date; later price days are left out, not filled.
+- Rolling beta can jump when a single large day enters or leaves the 60-day window.
+- GARCH uses one set of parameters for the whole period, and treats rises and falls of the same size alike.
+- GARCH forecasts the size of moves, not their direction.
