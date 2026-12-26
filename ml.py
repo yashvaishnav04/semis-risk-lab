@@ -1,4 +1,5 @@
 import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.model_selection import TimeSeriesSplit
 from sklearn.pipeline import make_pipeline
@@ -72,12 +73,23 @@ def yearly_scores(table):
         ridge = make_pipeline(StandardScaler(), Ridge(alpha=1.0))
         ridge.fit(train[all_inputs], train["next_month"])
 
+        # No scaling needed: trees only ask whether a value is above or below a cut-off
+        forest = RandomForestRegressor(
+            n_estimators=500,
+            # Every final group holds at least 5 months, so a tree cannot memorise single months
+            min_samples_leaf=5,
+            # Every run gives the same result
+            random_state=42,
+        )
+        forest.fit(train[all_inputs], train["next_month"])
+
         rows.append(
             {
                 "test_starts": test.index[0],
                 "one_input": average_error(actual, one_input.predict(test[["this_month"]])),
                 "no_brake": average_error(actual, no_brake.predict(test[all_inputs])),
                 "ridge": average_error(actual, ridge.predict(test[all_inputs])),
+                "forest": average_error(actual, forest.predict(test[all_inputs])),
                 # The two rules need no fitting: they are the bar the models have to beat
                 "rule_1": average_error(actual, test["this_month"]),
                 "rule_2": average_error(actual, average_so_far.iloc[test_rows]),
