@@ -108,6 +108,30 @@ def transform_factors(text):
     return df.reset_index(drop=True)
 
 
+def is_fresh(last_date, today):
+    """True if the newest price is at most 5 days old."""
+    gap = today - last_date
+    days_old = gap.days
+    return days_old <= 5
+
+
+def check_prices(prices):
+    """Stop with an error if a ticker is missing or its newest price is old."""
+    # Newest date for each ticker, as YYYY-MM-DD text
+    newest = prices.groupby("ticker")["date"].max()
+
+    for ticker in TICKERS + BENCHMARKS:
+        if ticker not in newest.index:
+            raise ValueError(f"No prices downloaded for {ticker}")
+
+        # is_fresh needs real dates, not text
+        last_date = date.fromisoformat(newest[ticker])
+        if not is_fresh(last_date, date.today()):
+            raise ValueError(f"Prices for {ticker} are old: newest is {last_date}")
+
+    print("Price check passed. Every ticker has prices up to", newest.min())
+
+
 def load(prices, factors):
     # SQLite creates the file but not the folder, so make sure data/ exists first
     DB_PATH.parent.mkdir(exist_ok=True)
@@ -174,6 +198,9 @@ def main():
     print("Factors last 3 rows:")
     print(factors.tail(3))
     print("Factors total rows:", len(factors))
+
+    # Check before loading, so bad prices never replace good ones
+    check_prices(prices)
 
     load(prices, factors)
 
