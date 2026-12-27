@@ -1,0 +1,23 @@
+name: Daily run
+
+on:
+  push:
+    branches: [feature/daily-run]
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy the project
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the packages
+        run: pip install -r requirements.txt
+
+      - name: Download prices and factors
+        run: python pipeline.py
