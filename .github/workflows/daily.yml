@@ -21,3 +21,24 @@ jobs:
 
       - name: Download prices and factors
         run: python pipeline.py
+
+      - name: Risk report
+        run: python risk.py
+
+      - name: Attribution report
+        run: python attribution.py
+
+      - name: Time series report
+        run: python timeseries.py
+
+      - name: Machine learning report
+        run: python ml.py
+
+      - name: Save the reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            *_report.md
+            rolling_beta.png
+          if-no-files-found: error
