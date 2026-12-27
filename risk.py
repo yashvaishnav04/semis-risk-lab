@@ -43,7 +43,7 @@ def load_prices():
     prices = long.pivot(index="date", columns="ticker", values="adj_close")
     prices.index = pd.to_datetime(prices.index)
 
-    # Fail loudly instead of guessing: a missing ticker or price would silently skew risk numbers
+    # Stop with an error if a ticker or price is missing, because it would skew the risk numbers
     missing = [t for t in STOCKS + BENCHMARKS if t not in prices.columns]
     if missing:
         raise ValueError(f"Tickers missing from prices table: {missing}")

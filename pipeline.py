@@ -88,7 +88,7 @@ def transform_factors(text):
     # The first column has no name in the file, so name it date
     df = df.rename(columns={df.columns[0]: "date"})
 
-    # -99.99 and -999 mean "missing" in the source; fail loudly instead of using them as returns
+    # -99.99 and -999 mean "missing" in the source, so stop with an error if they appear
     factor_cols = df.columns[1:]
     if df[factor_cols].isin([-99.99, -999]).any().any():
         raise ValueError("Factor data contains a missing-value code (-99.99 or -999)")
