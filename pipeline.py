@@ -26,6 +26,8 @@ def extract_prices():
         start=START_DATE,
         end=date.today().isoformat(),
         auto_adjust=True,
+        # One ticker at a time: parallel downloads can lock yfinance's own cache file
+        threads=False,
     )
 
 
