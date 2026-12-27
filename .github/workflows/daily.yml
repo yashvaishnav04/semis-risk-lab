@@ -6,9 +6,6 @@ on:
     - cron: "23 6 * * 1-5"
   # Button: adds "Run workflow" on GitHub
   workflow_dispatch:
-  # Push: only while building this branch
-  push:
-    branches: [feature/daily-run]
 
 # The job may read the repo but not change it
 permissions:
