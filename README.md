@@ -2,6 +2,12 @@
 
 Risk analytics for ten semiconductor stocks, built from raw market data up to portfolio risk.
 
+**[Open the live dashboard](https://yashvaishnav04.github.io/semis-risk-lab/)**, updated each weekday.
+
+[![Dashboard, data to 20 October 2026](docs/dashboard.png)](https://yashvaishnav04.github.io/semis-risk-lab/)
+
+**Main finding:** the portfolio returned 40.9% a year, but against an equal-weight portfolio of the same ten stocks its alpha is 1.0% a year and not statistically significant (data to 20 October 2026).
+
 **Universe:** NVDA, AMD, AVGO, QCOM (design) · TSM, INTC, MU (manufacturing) · ASML, SNPS, CDNS (equipment and EDA)
 
 **Benchmarks:** SOXX, SPY · **Period:** January 2016 to today, daily
@@ -16,6 +22,7 @@ Risk analytics for ten semiconductor stocks, built from raw market data up to po
 | Time series: stationarity tests, rolling beta, GARCH(1,1) | Done |
 | Machine learning: next-month realised volatility | Done |
 | Automated daily run with GitHub Actions | Done |
+| Live dashboard on GitHub Pages | Done |
 
 ## Run it
 
@@ -70,8 +77,26 @@ Built with an AI-assisted workflow.
 Findings:
 
 - The portfolio has a market loading of 1.37, a strong growth tilt (HML -0.53, t -17.9), no reliable size tilt (SMB t 0.7), and an R squared of 0.73.
-- Alpha is 18.9% a year with a t of 4.0. This is not evidence of skill: the three factors have no sector factor, so the semiconductor boom shows up as alpha, and the weights were chosen with hindsight.
+- Alpha is 18.9% a year with a t of 4.0. This is not evidence of skill: adding a semiconductor sector factor lowers it to 10.7%, and an equal-weight portfolio of the same stocks lowers it to 1.0% (see [fair_test_report.md](fair_test_report.md)). The rest reflects stocks selected with hindsight.
 - The Equipment and EDA overweight added return in the 2022 sell-off and cost the most in strong markets. The Manufacturing underweight (MU, INTC) drove most of the shortfall in 2025 (-15.3%) and 2026 to date (-19.2%).
+
+## Alpha against comparable benchmarks
+
+`fair_test.py` measures the portfolio's alpha against three benchmarks, each closer to what it holds, and writes [fair_test_report.md](fair_test_report.md). It also reports each holding's share of portfolio variance and the five largest drawdowns.
+
+| Benchmark | Annualised alpha | 95% confidence interval |
+|---|---|---|
+| Fama French 3 factors | 18.9% | 9.6% to 28.3% |
+| 3 factors plus semiconductor sector | 10.7% | 6.0% to 15.3% |
+| Equal weight, same ten stocks | 1.0% | -1.4% to 3.5% |
+
+## Dashboard
+
+`dashboard.py` fills `dashboard_template.html` with the latest results and writes `site/index.html`, which GitHub Pages publishes after each run on `main`.
+
+- **Headings follow the data.** Each heading that states a result is chosen by a rule. For example, "added significant value" appears only if the whole 95% confidence interval is above zero.
+- **Weight analysis.** Visitors can change the weights and compare the result with the equal-weight benchmark.
+- **Failed runs.** If any step fails, nothing is published and the last dashboard stays online with its data date.
 
 ## Time series
 
@@ -127,11 +152,11 @@ Findings:
 
 `.github/workflows/daily.yml` runs the whole project on GitHub Actions, Monday to Friday at 06:23 UTC. It can also be started by hand with the "Run workflow" button.
 
-Each run starts on a fresh Linux machine. It installs Python and the packages, downloads prices and factors, runs the four analysis scripts, shows the risk report on the run page and saves all reports for download.
+Each run starts on a fresh Linux machine. It installs Python and the packages, downloads prices and factors, runs the five analysis scripts, shows the risk report on the run page, saves all reports for download and publishes the dashboard.
 
 - **Data check.** `pipeline.py` stops with an error before saving anything if one of the 12 tickers is missing or its newest price is more than 5 days old. Five days covers weekends and US market holidays.
 - **One ticker at a time.** In testing, parallel downloads locked the `yfinance` cache and ASML was lost. The data check caught it, and downloads now run one by one.
-- **The repo does not change.** The reports and numbers in this repo use data to 20 October 2026. Fresh reports are saved with each run.
+- **The repo does not change.** The reports and numbers in this repo use data to 20 October 2026. Fresh reports are saved with each run, and only the dashboard shows the latest data.
 
 ## Design decisions
 

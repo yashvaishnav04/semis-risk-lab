@@ -42,6 +42,12 @@ jobs:
       - name: Machine learning report
         run: python ml.py
 
+      - name: Fair test report
+        run: python fair_test.py
+
+      - name: Build the dashboard
+        run: python dashboard.py
+
       - name: Show the risk report on the run page
         run: cat risk_report.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -53,3 +59,25 @@ jobs:
             *_report.md
             rolling_beta.png
           if-no-files-found: error
+
+      - name: Hand over the dashboard
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  # Publishes the dashboard, only from main and only if every step above passed
+  publish:
+    needs: run
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish the dashboard
+        id: deploy
+        uses: actions/deploy-pages@v5

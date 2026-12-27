@@ -1,5 +1,6 @@
 .venv/
 data/
+site/
 .env
 __pycache__/
 *.db

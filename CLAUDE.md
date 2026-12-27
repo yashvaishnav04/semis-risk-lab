@@ -28,3 +28,6 @@ Learning project by Yash: a public portfolio repo showing data and risk skills f
 ## pipeline.py structure
 - Five functions, extract_prices, extract_factors, transform_prices, transform_factors and load, called in order from main.
 - check_prices runs just before load and uses is_fresh, which Yash wrote. Do not change is_fresh.
+
+## dashboard.py
+- Fills dashboard_template.html and writes site/ (git-ignored). Never type a result into the template; add it in write_sentences with a rule.
