@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Semiconductor risk dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Semiconductor Portfolio Risk Dashboard | Yash Vaishnav</title><meta property="og:title" content="Semiconductor Portfolio Risk Dashboard"><meta property="og:description" content="Risk, attribution and forecasting for ten semiconductor stocks, updated each weekday."><meta property="og:type" content="website"><meta property="og:url" content="https://yashvaishnav04.github.io/semis-risk-lab/"><meta property="og:image" content="https://yashvaishnav04.github.io/semis-risk-lab/preview.png">
 <meta name="claude:search" content="An interactive risk dashboard for a hypothetical ten-stock semiconductor portfolio. View cumulative return, drawdown, volatility and beta, adjust portfolio weights, and sort the risk table. Navy and white, finance report style.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Risk, attribution and forecasting for a ten-stock semiconductor portfolio. Python and SQL project by Yash Vaishnav.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,7 +46,7 @@ svg{display:block;width:100%;overflow:visible}#read{min-height:26px;font-size:15
 <script>{
 const D={{data}};
 const $=i=>document.getElementById(i),N={NVDA:'Nvidia',AMD:'AMD',AVGO:'Broadcom',QCOM:'Qualcomm',TSM:'TSMC',INTC:'Intel',MU:'Micron',ASML:'ASML',SNPS:'Synopsys',CDNS:'Cadence',PORTFOLIO:'Portfolio',SOXX:'SOXX',SPY:'SPY'};
-const m=(x,n=1)=>(x<0?'\u2212':'')+Math.abs(x).toFixed(n),gbp=x=>'$'+Math.round(x).toLocaleString('en-GB');
+const m=(x,n=1)=>{const s=Math.abs(x).toFixed(n);return(x<0&&+s?'\u2212':'')+s},gbp=x=>'$'+Math.round(x).toLocaleString('en-GB');
 const tx=(x,y,s,c='#1a1a1a',a='start',z=14,w=400)=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${z}" font-weight="${w}">${s}</text>`,ln=(a,b,c,d,s='#d9dde2',w=1)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${s}" stroke-width="${w}"/>`;
 const P=['PORTFOLIO','SOXX','SPY'],V={g:['Cumulative return',P,'Growth of $100'],dd:['Drawdown',P,'Drawdown from previous peak'],v:['Volatility',P,'60-day annualised volatility'],b:['Beta',['PORTFOLIO','NVDA'],'60-day beta to SOXX']},R={All:0,'5 years':5,'1 year':1},col=['#6fb1ff','#c5d0dd','#8297b0'];
 let vw='g',rg='All',hov=null,last=null;const T=D.d.map(x=>Date.parse(x)),nice=x=>new Date(x).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});

@@ -31,3 +31,4 @@ Learning project by Yash: a public portfolio repo showing data and risk skills f
 
 ## dashboard.py
 - Fills dashboard_template.html and writes site/ (git-ignored). Never type a result into the template; add it in write_sentences with a rule.
+- pictures.py takes the README pictures from site/index.html. It runs on GitHub, so playwright is not in requirements.txt.

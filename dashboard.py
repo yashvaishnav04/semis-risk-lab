@@ -120,7 +120,7 @@ def write_sentences(facts):
         out["forecast_text"] = (
             f"It outperformed the naive forecast in {facts['years_better']} of {facts['test_years']} test years, by "
             f"{gap:.2f} percentage points on average. Excluding its best year, the figure is "
-            f"{without:.2f}"
+            f"{round(without, 2) + 0.0:.2f}"
         )
         # Not robust if one year supplies most of the advantage
         out["forecast_text"] += ", so the result is not robust." if without < gap / 2 else "."
