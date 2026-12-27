@@ -1,0 +1,55 @@
+name: Daily run
+
+on:
+  # Clock: Monday to Friday at 06:23 UTC
+  schedule:
+    - cron: "23 6 * * 1-5"
+  # Button: adds "Run workflow" on GitHub
+  workflow_dispatch:
+
+# The job may read the repo but not change it
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Copy the project
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the packages
+        run: pip install -r requirements.txt
+
+      - name: Download prices and factors
+        run: python pipeline.py
+
+      - name: Risk report
+        run: python risk.py
+
+      - name: Attribution report
+        run: python attribution.py
+
+      - name: Time series report
+        run: python timeseries.py
+
+      - name: Machine learning report
+        run: python ml.py
+
+      - name: Show the risk report on the run page
+        run: cat risk_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            *_report.md
+            rolling_beta.png
+          if-no-files-found: error

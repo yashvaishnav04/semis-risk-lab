@@ -1,6 +1,6 @@
 # semis-risk-lab
 
-Risk analytics for ten semiconductor stocks, built from raw market data up to portfolio risk. Work in progress.
+Risk analytics for ten semiconductor stocks, built from raw market data up to portfolio risk.
 
 **Universe:** NVDA, AMD, AVGO, QCOM (design) · TSM, INTC, MU (manufacturing) · ASML, SNPS, CDNS (equipment and EDA)
 
@@ -15,7 +15,7 @@ Risk analytics for ten semiconductor stocks, built from raw market data up to po
 | Attribution: Brinson-Fachler and a Fama French 3-factor regression | Done |
 | Time series: stationarity tests, rolling beta, GARCH(1,1) | Done |
 | Machine learning: next-month realised volatility | Done |
-| Automated daily run with GitHub Actions | Next |
+| Automated daily run with GitHub Actions | Done |
 
 ## Run it
 
@@ -31,7 +31,7 @@ This rebuilds `data/semis.db` from nothing. The database is not committed; the p
 
 ## Pipeline
 
-`pipeline.py` runs extract, transform and load in five functions.
+`pipeline.py` runs extract, transform and load in five functions, and checks the prices before saving them.
 
 - **Extract:** daily prices from Yahoo Finance through `yfinance`, and the daily Fama French 3 factors from the Ken French Data Library.
 - **Transform:** adjusted closes reshaped to one row per ticker per date; missing prices dropped rather than filled; factor file parsed by locating its header and footer, converted from percent to decimals, and checked for missing-value codes.
@@ -123,6 +123,16 @@ Findings:
 - That lead is not reliable. Without the best test year it falls to 0.05 points.
 - More inputs and a more complex model did not help. Ridge, the random forest and the four-input regression each beat rule 1 in only 2 of 5 years.
 
+## Daily run
+
+`.github/workflows/daily.yml` runs the whole project on GitHub Actions, Monday to Friday at 06:23 UTC. It can also be started by hand with the "Run workflow" button.
+
+Each run starts on a fresh Linux machine. It installs Python and the packages, downloads prices and factors, runs the four analysis scripts, shows the risk report on the run page and saves all reports for download.
+
+- **Data check.** `pipeline.py` stops with an error before saving anything if one of the 12 tickers is missing or its newest price is more than 5 days old. Five days covers weekends and US market holidays.
+- **One ticker at a time.** In testing, parallel downloads locked the `yfinance` cache and ASML was lost. The data check caught it, and downloads now run one by one.
+- **The repo does not change.** The reports and numbers in this repo use data to 20 October 2026. Fresh reports are saved with each run.
+
 ## Design decisions
 
 - **Adjusted prices.** Returns use prices adjusted for splits and dividends, so a split does not appear as a loss.
@@ -157,3 +167,7 @@ In `sql/`:
 - The machine learning test has only 126 monthly rows and one portfolio, so small differences between methods may be luck.
 - Model settings were fixed in advance and not tuned, so other settings could score differently.
 - The best model was picked on the same five test years used to score it, so its error may look better than it would on new months.
+- Yahoo Finance may limit or refuse cloud computers. The run then stops with an error.
+- Scheduled runs can start late, and GitHub switches the schedule off after 60 days without activity in the repo.
+- Package versions are not fixed, so a new release can change or break a run.
+- Saved reports are kept for 90 days, and downloading them needs a GitHub account.

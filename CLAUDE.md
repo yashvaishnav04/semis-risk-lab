@@ -27,3 +27,4 @@ Learning project by Yash: a public portfolio repo showing data and risk skills f
 
 ## pipeline.py structure
 - Five functions, extract_prices, extract_factors, transform_prices, transform_factors and load, called in order from main.
+- check_prices runs just before load and uses is_fresh, which Yash wrote. Do not change is_fresh.

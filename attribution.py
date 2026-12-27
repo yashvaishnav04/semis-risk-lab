@@ -125,11 +125,14 @@ def write_report(results):
                      f"active return {pct(active)}.")
         lines.append("")
 
+    # The newest year in the data is not finished yet
+    newest_year = results[-1]["year"]
+
     lines.append("## Method")
     lines.append("")
     lines.append("Holdings-based Brinson-Fachler attribution. Weights are reset each January and held to "
                  "year end, so each year is attributed on its own and years are not combined. "
-                 "2026 is year to date.")
+                 f"{newest_year} is year to date.")
 
     # No date or time stamp, so the same data always gives an identical file
     with open(REPORT_PATH, "w", encoding="utf-8", newline="\n") as f:

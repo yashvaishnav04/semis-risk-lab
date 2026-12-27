@@ -26,6 +26,8 @@ def extract_prices():
         start=START_DATE,
         end=date.today().isoformat(),
         auto_adjust=True,
+        # One ticker at a time: parallel downloads can lock yfinance's own cache file
+        threads=False,
     )
 
 
@@ -86,7 +88,7 @@ def transform_factors(text):
     # The first column has no name in the file, so name it date
     df = df.rename(columns={df.columns[0]: "date"})
 
-    # -99.99 and -999 mean "missing" in the source; fail loudly instead of using them as returns
+    # -99.99 and -999 mean "missing" in the source, so stop with an error if they appear
     factor_cols = df.columns[1:]
     if df[factor_cols].isin([-99.99, -999]).any().any():
         raise ValueError("Factor data contains a missing-value code (-99.99 or -999)")
@@ -106,6 +108,30 @@ def transform_factors(text):
     df = df.drop_duplicates(subset=["date"])
 
     return df.reset_index(drop=True)
+
+
+def is_fresh(last_date, today):
+    """True if the newest price is at most 5 days old."""
+    gap = today - last_date
+    days_old = gap.days
+    return days_old <= 5
+
+
+def check_prices(prices):
+    """Stop with an error if a ticker is missing or its newest price is old."""
+    # Newest date for each ticker, as YYYY-MM-DD text
+    newest = prices.groupby("ticker")["date"].max()
+
+    for ticker in TICKERS + BENCHMARKS:
+        if ticker not in newest.index:
+            raise ValueError(f"No prices downloaded for {ticker}")
+
+        # is_fresh needs real dates, not text
+        last_date = date.fromisoformat(newest[ticker])
+        if not is_fresh(last_date, date.today()):
+            raise ValueError(f"Prices for {ticker} are old: newest is {last_date}")
+
+    print("Price check passed. Every ticker has prices up to", newest.min())
 
 
 def load(prices, factors):
@@ -174,6 +200,9 @@ def main():
     print("Factors last 3 rows:")
     print(factors.tail(3))
     print("Factors total rows:", len(factors))
+
+    # Check before loading, so bad prices never replace good ones
+    check_prices(prices)
 
     load(prices, factors)
 
