@@ -15,8 +15,7 @@ Risk analytics for ten semiconductor stocks, built from raw market data up to po
 | Attribution: Brinson-Fachler and a Fama French 3-factor regression | Done |
 | Time series: stationarity tests, rolling beta, GARCH(1,1) | Done |
 | Machine learning: next-month realised volatility | Done |
-| LLM extraction of 10-K risk factors, with every quote verified against the filing | Next |
-| Automated daily run with GitHub Actions | Planned |
+| Automated daily run with GitHub Actions | Next |
 
 ## Run it
 
