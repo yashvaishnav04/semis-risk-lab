@@ -2,11 +2,13 @@
 
 Risk analytics for ten semiconductor stocks, built from raw market data up to portfolio risk.
 
-**[Open the live dashboard](https://yashvaishnav04.github.io/semis-risk-lab/)**, updated each weekday.
+[![Portfolio growth against SOXX and SPY, with return, volatility, Sharpe ratio, beta, drawdown and VaR](https://yashvaishnav04.github.io/semis-risk-lab/performance.png)](https://yashvaishnav04.github.io/semis-risk-lab/)
+[![Portfolio against equal weights, and risk contribution by holding](https://yashvaishnav04.github.io/semis-risk-lab/risk.png)](https://yashvaishnav04.github.io/semis-risk-lab/)
+[![Active return by year, and alpha against three benchmarks](https://yashvaishnav04.github.io/semis-risk-lab/alpha.png)](https://yashvaishnav04.github.io/semis-risk-lab/)
+[![Risk table for the ten holdings, the portfolio, SOXX and SPY](https://yashvaishnav04.github.io/semis-risk-lab/holdings.png)](https://yashvaishnav04.github.io/semis-risk-lab/)
+[![Correlation matrix, and forecast error by model](https://yashvaishnav04.github.io/semis-risk-lab/models.png)](https://yashvaishnav04.github.io/semis-risk-lab/)
 
-[![Dashboard, data to 20 October 2026](docs/dashboard.png)](https://yashvaishnav04.github.io/semis-risk-lab/)
-
-**Main finding:** the portfolio returned 40.9% a year, but against an equal-weight portfolio of the same ten stocks its alpha is 1.0% a year and not statistically significant (data to 20 October 2026).
+The pictures above update after each weekday run. The [interactive version](https://yashvaishnav04.github.io/semis-risk-lab/) has more charts and adjustable weights. The results written below use data to 20 October 2026.
 
 **Universe:** NVDA, AMD, AVGO, QCOM (design) · TSM, INTC, MU (manufacturing) · ASML, SNPS, CDNS (equipment and EDA)
 
@@ -22,7 +24,7 @@ Risk analytics for ten semiconductor stocks, built from raw market data up to po
 | Time series: stationarity tests, rolling beta, GARCH(1,1) | Done |
 | Machine learning: next-month realised volatility | Done |
 | Automated daily run with GitHub Actions | Done |
-| Live dashboard on GitHub Pages | Done |
+| Live dashboard on GitHub Pages, shown in this README | Done |
 
 ## Run it
 
@@ -95,6 +97,7 @@ Findings:
 `dashboard.py` fills `dashboard_template.html` with the latest results and writes `site/index.html`, which GitHub Pages publishes after each run on `main`.
 
 - **Headings follow the data.** Each heading that states a result is chosen by a rule. For example, "added significant value" appears only if the whole 95% confidence interval is above zero.
+- **Pictures.** GitHub cannot run a dashboard inside a README, so `pictures.py` takes pictures of the page after each run, and this README shows the newest ones.
 - **Weight analysis.** Visitors can change the weights and compare the result with the equal-weight benchmark.
 - **Failed runs.** If any step fails, nothing is published and the last dashboard stays online with its data date.
 

@@ -48,6 +48,12 @@ jobs:
       - name: Build the dashboard
         run: python dashboard.py
 
+      # Uses the Chrome browser that GitHub already has on this machine
+      - name: Take pictures for the README
+        run: |
+          pip install playwright
+          python pictures.py
+
       - name: Show the risk report on the run page
         run: cat risk_report.md >> "$GITHUB_STEP_SUMMARY"
 
